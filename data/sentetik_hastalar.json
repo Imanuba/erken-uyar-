@@ -1,0 +1,3 @@
+[{"hasta":"Hasta A","yatak":12,"risk":78,"son_vital":"25 dk önce","faktorler":["Solunum sayısı 18’den 26’ya çıktı","Oksijen satürasyonu %91","Laktat yükseldi"]},
+{"hasta":"Hasta B","yatak":7,"risk":41,"son_vital":"1 saat önce","faktorler":["Nabız 104","Ateş 38,1 °C"]},
+{"hasta":"Hasta C","yatak":3,"risk":null,"son_vital":"7 saat önce","faktorler":["Güncel vital yok"]}]

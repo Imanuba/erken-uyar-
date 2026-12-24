@@ -1,0 +1,38 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Erken Uyarı Prototipi</title><meta name="claude:search" content="Klinik kötüleşme erken uyarı sisteminin sentetik veriyle tıklanabilir prototipi. Hemşire risk listesini inceler, uyarıyı onaylar ya da reddeder.">
+<style>
+:root{--bg:#eef4f5;--card:#fff;--ink:#12303a;--line:#c5d6da;--acc:#0f766e;--hot:#b42318;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0d1d23;--card:#152a32;--ink:#e4eff1;--line:#31505a;--acc:#4fc3b5;--hot:#ff8a80;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0d1d23;--card:#152a32;--ink:#e4eff1;--line:#31505a;--acc:#4fc3b5;--hot:#ff8a80;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main,nav,header{max-width:640px;margin:auto;padding:10px 14px}
+nav{display:flex;gap:6px;overflow-x:auto}
+button,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:9px 12px}
+button{cursor:pointer;white-space:nowrap}.on{border-color:var(--acc);border-width:2px}
+.k{background:var(--card);border-left:5px solid var(--line);padding:10px 14px;margin:10px 0}.h{border-color:var(--hot)}
+textarea,select{width:100%;box-sizing:border-box;margin:6px 0}h2{font-size:1.2rem}b.r{color:var(--hot);font-size:1.5rem}
+</style></head><body>
+<header><strong>Yıldız Sağlık erken uyarı</strong><br><small>Yapay zeka tahmini, tanı değildir. Karar klinisyenindir. Tüm veriler sentetiktir.</small></header>
+<nav id="n"></nav><main id="m" aria-live="polite"></main>
+<script>
+var P=[{a:'Hasta A, yatak 12',r:78,t:'25 dk önce',s:'Güven orta: laboratuvar sonucu 9 saatlik',f:['Solunum sayısı 18’den 26’ya çıktı','Oksijen satürasyonu %91','Laktat yükseldi']},
+{a:'Hasta B, yatak 7',r:41,t:'1 saat önce',s:'Güven yüksek',f:['Nabız 104','Ateş 38,1 °C']},
+{a:'Hasta C, yatak 3',r:null,t:'7 saat önce',s:'Belirsiz: vital veriler eski, yeniden ölçün',f:['Güncel vital yok']}];
+var log=[],sel=0,cur=0,N=['Servis','Hasta','Uyarı','Düzeltme','Aydınlatma','Yönetici'];
+function q(i){return document.getElementById(i)}
+function V(){var p=P[sel],risk=p.r==null?'Hesaplanamadı':'%'+p.r;
+return [
+'<h2>Servis risk listesi</h2>'+P.map(function(x,i){return '<div class="k '+(x.r>60?'h':'')+'"><strong>'+x.a+'</strong><br>Risk: '+(x.r==null?'belirsiz':'%'+x.r)+'<br><small>Son vital: '+x.t+'</small><br><button onclick="sel='+i+';go(1)">Hastayı aç</button></div>'}).join(''),
+'<h2>'+p.a+'</h2><b class="r">'+risk+'</b><p>12 saat içinde kötüleşme riski. '+p.s+'.</p><h2>Neden bu sonuç?</h2><ul><li>'+p.f.join('<li>')+'</ul><p><small>Kaynak: hemşire vital girişi, laboratuvar sistemi. Son vital: '+p.t+'.</small></p><button onclick="go(2)">Uyarıyı değerlendir</button> <button onclick="go(3)">Veri hatası bildir</button>',
+'<h2>Mobil uyarı</h2><div class="k h"><strong>'+p.a+'</strong><br>Risk: '+risk+'<br>'+p.f[0]+'</div><label>Gerekçe (reddetmek için zorunlu)<textarea id="g"></textarea></label><button onclick="karar(1)">Uyarıyı onayla</button> <button onclick="karar(0)">Uyarıyı reddet</button><p id="o" role="status"></p>',
+'<h2>Düzeltme ve itiraz</h2><p>'+p.a+' için hatalı veriyi ya da karara itirazı bildirin. Hasta ve yakını da hemşire aracılığıyla başvurabilir.</p><select id="t"><option>Hatalı veri<option>Karara itiraz</select><label>Açıklama<textarea id="g"></textarea></label><button onclick="itiraz()">Bildirimi gönder</button><p id="o" role="status"></p>',
+'<h2>Verileriniz ne için kullanılıyor?</h2><div class="k">Vital bulgu, laboratuvar sonucu, tanı ve yatış bilgileri, yatan hastada kötüleşmeyi erken fark etmek için işlenir.</div><div class="k">Hemşire notları kullanılmaz. Model eğitiminde kullanım, hukuki dayanak netleşmeden yapılmaz.</div><div class="k">Sorularınız için hastanenin KVKK irtibat kişisine başvurabilirsiniz.</div>',
+'<h2>Yönetici izleme paneli</h2><p><small>Örnek değerler, gerçek ölçüm değildir.</small></p><div class="k">Zorunlu vital doluluğu: %93 (eşik %95)</div><div class="k">Hemşire başına günlük uyarı: 3</div><div class="k">Duyarlılık: Hastane 1 %81, Hastane 2 %69. Farkı inceleyin.</div><div class="k">Kayma: solunum sayısı dağılımında hafif değişim</div><h2>Karar kayıtları</h2><div id="l"></div>'
+][cur]}
+function go(i){cur=i;q('n').innerHTML=N.map(function(x,j){return '<button class="'+(j==i?'on':'')+'" onclick="go('+j+')">'+x+'</button>'}).join('');q('m').innerHTML=V();
+if(i==5){var l=q('l');(log.length?log:['Henüz kayıt yok. Bir uyarıyı onaylayın ya da reddedin.']).forEach(function(t){var d=document.createElement('p');d.textContent=t;l.appendChild(d)})}}
+function yaz(t){log.push(new Date().toLocaleTimeString('tr-TR')+' '+P[sel].a+': '+t)}
+function karar(ok){var g=q('g').value.trim();if(!ok&&!g){q('o').textContent='Reddetmek için gerekçe yazın.';return}yaz((ok?'onaylandı':'reddedildi')+(g?', '+g:''));q('o').textContent=ok?'Uyarı onaylandı ve kaydedildi.':'Uyarı reddedildi ve kaydedildi.'}
+function itiraz(){var g=q('g').value.trim();if(!g){q('o').textContent='Açıklama yazın.';return}yaz(q('t').value+', '+g);q('o').textContent='Bildirim gönderildi. Sorumlu hekim inceleyecek.'}
+go(0);
+</script></body></html>
